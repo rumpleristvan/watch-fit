@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Watch FIT</title>
+<meta name="description" content="Apple Watch-edzések az Egészség app exportjából: kadencia, futódinamika, pulzus. Helyben, a böngészőben fut.">
+<meta name="theme-color" content="#14211f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Watch FIT">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icons/favicon.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>Watch FIT</h1>
+    <p>Az Apple Watch több adatot rögzít egy futásról, mint amennyi a Stravára vagy más sportappba eljut: a lépésszámból számolt kadenciát, a lépéshosszt, a talajérintési időt, a függőleges kilengést és a futóteljesítményt. Ezek az iPhone Egészség appjában vannak, és az onnan készített exportból ez az oldal kiolvassa őket.</p>
+    <p class="sub">A fájlt a böngésző helyben dolgozza fel; semmi nem kerül fel sehova. A FIT-fájl készítése a következő lépés.</p>
+  </div>
+</header>
+
+<main>
+<section class="band">
+  <div class="wrap panel">
+    <label class="drop" id="drop">
+      <input id="file" type="file" accept=".zip,.xml,application/zip,text/xml">
+      <span class="drop-title">Egészség-export megnyitása</span>
+      <span class="drop-hint">export.zip, vagy a kicsomagolt mappából az export.xml. Ide is húzhatod.</span>
+    </label>
+    <div class="progress" id="progress" hidden>
+      <div class="bar"><span id="bar"></span></div>
+      <p id="progress-text"></p>
+    </div>
+    <div class="err" id="err" role="alert"></div>
+  </div>
+</section>
+
+<section class="band list" id="list-section" hidden>
+  <div class="wrap">
+    <div class="head">
+      <h2>Edzések</h2>
+      <label class="field">Típus <select id="type"></select></label>
+    </div>
+    <p class="hint" id="list-hint"></p>
+    <div class="scroll"><table class="workouts"><thead><tr>
+      <th>Dátum</th><th>Típus</th><th class="num">Idő</th><th class="num">Táv</th><th>Forrás</th><th>Részletek</th>
+    </tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+</section>
+
+<section class="band detail" id="detail" hidden aria-live="polite">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="d-title"></h2>
+      <div class="actions">
+        <button class="btn sec" id="d-load" type="button" hidden>Részletes adatok beolvasása</button>
+        <button class="btn" id="d-json" type="button" hidden>Adatok letöltése (JSON)</button>
+      </div>
+    </div>
+    <p class="hint" id="d-note"></p>
+    <div class="tiles" id="d-tiles"></div>
+    <div class="scroll"><table class="metrics" id="d-metrics" hidden><thead><tr>
+      <th>Adat</th><th class="num">Átlag</th><th class="num">Apple-átlag</th><th class="num">Min</th><th class="num">Max</th><th class="num">Minták</th><th class="num">Mintavétel</th>
+    </tr></thead><tbody></tbody></table></div>
+    <div class="charts" id="d-charts"></div>
+  </div>
+</section>
+
+<section class="band about" id="about">
+  <div class="wrap">
+    <h2>Az export elkészítése</h2>
+    <ol>
+      <li>iPhone-on nyisd meg az <b>Egészség</b> appot, és koppints jobb fent a profilképedre.</li>
+      <li>Görgess le, és válaszd az <b>Összes egészségügyi adat exportálása</b> lehetőséget. Ez évek adataival néhány percig is eltarthat.</li>
+      <li>A kész <code>export.zip</code>-et mentsd az iCloud Drive-ra, vagy küldd át AirDroppal a Macre.</li>
+      <li>Itt nyisd meg a ZIP-et. Ha a Mac már kicsomagolta, az <code>apple_health_export</code> mappából az <code>export.xml</code>-t válaszd.</li>
+    </ol>
+    <h2>Mit mutat az oldal?</h2>
+    <p>Az összes edzést, a legfrissebbel kezdve. Az utolsó 180 nap edzéseinél a mért adatok azonnal megvannak; régebbi edzésnél a részletekhez az oldal még egyszer végigolvassa a fájlt.</p>
+    <p>A <b>kadencia</b> (lépés/perc) nem külön adat az exportban: az óra lépésszámaiból számolja az oldal, ugyanúgy, ahogy a Fitness app. Az átlag az edzés lépésszáma osztva az aktív idővel. Az iPhone is számol lépéseket; az oldal az órán rögzített adatokat használja. Az <b>Apple-átlag</b> oszlop az edzéshez tárolt összesítő, az összevetéshez.</p>
+    <p>A letölthető JSON csak a kiválasztott edzés adatait tartalmazza, az egész export nem kerül bele.</p>
+  </div>
+</section>
+</main>
+<footer class="band"><div class="wrap">Watch FIT · minden a készüléken történik, semmi nem kerül fel sehova.</div></footer>
+<script type="module" src="/src/ui/main.ts"></script>
+</body>
+</html>
