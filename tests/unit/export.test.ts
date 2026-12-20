@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Zip, ZipDeflate, strToU8, zipSync } from 'fflate';
+import { Zip, ZipDeflate, ZipPassThrough, strToU8, zipSync } from 'fflate';
 import { ExportParser, type ScanOptions } from '../../src/health/export';
 import { readExport, isExportXml } from '../../src/health/read';
 import { RECORD_TYPES } from '../../src/health/names';
@@ -109,6 +109,19 @@ describe('reading the file', () => {
     const r = await readExport(new Blob(parts as BlobPart[]), ALL, read => seen.push(read));
     expect(r).toEqual(expected);
     expect(seen.length).toBeGreaterThan(0);
+  });
+
+  it('finds the end of an entry even when its data contains the data-descriptor signature', async () => {
+    const parts: Uint8Array[] = [];
+    const zip = new Zip((err, chunk) => { if (err) throw err; parts.push(chunk); });
+    const other = new ZipPassThrough('apple_health_export/electrocardiograms/ecg.csv');
+    zip.add(other);
+    other.push(strToU8('PK\x07\x08 looks like a data descriptor'), true);
+    const f = new ZipPassThrough('apple_health_export/exportálás.xml');
+    zip.add(f);
+    f.push(strToU8(xml.replace('<HealthData', '<!-- PK\x07\x08 --><HealthData')), true);
+    zip.end();
+    expect(await readExport(new Blob(parts as BlobPart[]), ALL)).toEqual(expected);
   });
 
   it('reads a ZIP with sizes in the local headers', async () => {
