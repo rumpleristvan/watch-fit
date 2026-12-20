@@ -5,7 +5,7 @@ import { buildRows, canConvert, encodeActivity, totals } from '../fit/activity';
 import type { ScanResult, Workout } from '../health/export';
 import { RECORD_TYPES, activityName } from '../health/names';
 import { analyzeWorkout, hasDetail, workoutData, workoutDistance, type MetricSummary, type WorkoutAnalysis } from '../health/workout';
-import { lineChart } from './chart';
+import { chartSpan, lineChart, plotArea, type ChartSize } from './chart';
 
 const DETAIL_DAYS = 180;  // samples of workouts this recent are kept on the first read
 
@@ -190,7 +190,8 @@ function renderDetail(): void {
   const all = [...(a.cadence ? [a.cadence] : []), ...a.metrics];
   table.hidden = !ready || !all.length;
   table.tBodies[0].innerHTML = all.map(metricRow).join('');
-  $('d-charts').innerHTML = ready ? all.map(m => chartCard(m, w.durationS)).join('') : '';
+  shownCharts = ready ? all : [];
+  $('d-charts').innerHTML = shownCharts.map((m, i) => chartCard(m, w.durationS, i)).join('');
 }
 
 function tiles(a: WorkoutAnalysis, ready: boolean): string {
@@ -217,9 +218,63 @@ function metricRow(m: MetricSummary): string {
 
 const COLORS: Record<string, string> = { cadence: 'var(--orange)', HKQuantityTypeIdentifierHeartRate: '#d63a4a' };
 
-function chartCard(m: MetricSummary, durationS: number): string {
-  const color = COLORS[m.key] ?? 'var(--mint)';
-  return `<div class="chart"><h3>${m.label} <small>${m.unit}</small></h3>${lineChart(m.points, durationS, color, m.unit === 'perc/km')}</div>`;
+const chartColor = (m: MetricSummary) => COLORS[m.key] ?? 'var(--mint)';
+const isPace = (m: MetricSummary) => m.unit === 'perc/km';
+
+function chartCard(m: MetricSummary, durationS: number, index: number): string {
+  return `<div class="chart" role="button" tabindex="0" data-index="${index}" aria-label="${m.label} nagyítása">`
+    + `<h3>${m.label} <small>${m.unit}</small></h3>${lineChart(m.points, durationS, chartColor(m), isPace(m))}</div>`;
+}
+
+// ---------- full-screen chart ----------
+
+let shownCharts: MetricSummary[] = [];
+const zoom = $<HTMLDialogElement>('zoom');
+
+const openZoomFrom = (target: EventTarget | null) => {
+  const card = (target as HTMLElement).closest<HTMLElement>('.chart');
+  if (card) openZoom(shownCharts[Number(card.dataset.index)]);
+};
+$('d-charts').addEventListener('click', e => openZoomFrom(e.target));
+$('d-charts').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openZoomFrom(e.target); }
+});
+$('z-close').addEventListener('click', () => zoom.close());
+
+function openZoom(m: MetricSummary): void {
+  const durationS = selected!.durationS;
+  // Wide chart in the window's proportions, leaving room for the title row.
+  const size: ChartSize = { width: 1000, height: Math.round(Math.min(700, Math.max(300, 1000 * (innerHeight - 140) / innerWidth))) };
+  $('z-title').innerHTML = `${m.label} <small>${m.unit}</small>`;
+  $('z-value').textContent = '';
+  const box = $('z-chart');
+  box.innerHTML = lineChart(m.points, durationS, chartColor(m), isPace(m), size);
+  const svg = box.querySelector('svg')!, cursor = svg.querySelector<SVGLineElement>('.cursor')!;
+  const sorted = [...m.points].sort((a, b) => a.t - b.t);
+  const span = chartSpan(m.points, durationS), { left, right } = plotArea(size);
+
+  svg.addEventListener('pointermove', e => {
+    const rect = svg.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * size.width;
+    const t = ((x - left) / (right - left)) * span;
+    const p = nearest(sorted, t);
+    const px = left + (p.t / span) * (right - left);
+    cursor.setAttribute('x1', String(px));
+    cursor.setAttribute('x2', String(px));
+    cursor.setAttribute('visibility', 'visible');
+    const value = isPace(m) ? pace(p.v * 60) : p.v.toFixed(m.digits);
+    $('z-value').textContent = `${duration(p.t)} · ${value} ${m.unit}`;
+  });
+  svg.addEventListener('pointerleave', () => cursor.setAttribute('visibility', 'hidden'));
+  zoom.showModal();
+}
+
+/** The point closest in time to t (points sorted by time). */
+function nearest(points: { t: number; v: number }[], t: number): { t: number; v: number } {
+  let lo = 0, hi = points.length - 1;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (points[mid].t < t) lo = mid + 1; else hi = mid; }
+  const prev = points[lo - 1];
+  return prev && t - prev.t < points[lo].t - t ? prev : points[lo];
 }
 
 // ---------- formatting ----------

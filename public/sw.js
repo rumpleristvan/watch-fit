@@ -1,5 +1,5 @@
 // Offline support: the app shell is cached on first visit.
-const CACHE = 'watch-fit-v3';
+const CACHE = 'watch-fit-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

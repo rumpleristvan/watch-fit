@@ -68,6 +68,17 @@ tbody tr:last-child td{border-bottom:0}
 .chart h3{margin:0 0 4px;font-size:15px;font-weight:600}
 .chart h3 small{color:var(--mute);font-weight:400}
 .chart svg{display:block;width:100%;height:auto}
+.chart{cursor:zoom-in}
+.chart:hover{border-color:var(--mint)}
+.chart:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+#zoom{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:clamp(14px,3vw,32px);background:var(--bg);color:var(--ink)}
+#zoom::backdrop{background:rgba(0,0,0,.5)}
+.zoom-head{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:12px}
+.zoom-head h3{margin:0;font-size:22px;font-family:"IBM Plex Sans Condensed",sans-serif}
+.zoom-head h3 small{color:var(--mute);font-weight:400;font-size:16px}
+.zoom-head .mono{font-size:18px;min-width:16ch}
+.zoom-head .btn{margin-left:auto}
+#z-chart svg{display:block;width:100%;height:auto;max-height:calc(100dvh - 110px);cursor:crosshair}
 
 .about{background:var(--card);border-top:1px solid var(--line)}
 .about h2{font-size:clamp(22px,3vw,28px);margin:18px 0 8px}
