@@ -3,6 +3,7 @@
 
 import type { Sample, ScanResult, Workout } from './export';
 import { DISTANCE_TYPES, METRICS, STEPS } from './names';
+import { CADENCE_WINDOW_MS, Cumulative, activeSeconds } from './series';
 
 export interface Point { t: number; v: number }  // seconds since workout start, display value
 
@@ -60,9 +61,10 @@ export function analyzeWorkout(w: Workout, scan: ScanResult): WorkoutAnalysis {
   const steps = ownSource(all(STEPS));
   const a: WorkoutAnalysis = { workout: w, hasDetail: hasDetail(w, scan), sourceMatched: anyOwn, metrics };
   if (steps.length) {
-    a.steps = steps.reduce((sum, s) => sum + s.value * overlap(s, w), 0);
-    const points = steps.filter(s => s.end - s.start >= 1000)
-      .map(s => ({ t: (mid(s) - w.start) / 1000, v: s.value / ((s.end - s.start) / 60000) }));
+    const count = new Cumulative(steps);
+    a.steps = count.at(w.end) - count.at(w.start);
+    const points = activeSeconds(w).filter((_, i) => i % 5 === 0)
+      .map(t => ({ t: (t - w.start) / 1000, v: count.perMinute(t, CADENCE_WINDOW_MS) }));
     if (points.length) {
       // The overall cadence follows Apple Fitness: steps over the active (non-paused) time.
       a.cadence = {
@@ -89,13 +91,6 @@ const mid = (s: Sample) => (s.start + s.end) / 2;
 /** Interval samples that overlap the workout, and instant samples within it. */
 function during(s: Sample, w: Workout): boolean {
   return s.start === s.end ? s.start >= w.start && s.start <= w.end : s.start < w.end && s.end > w.start;
-}
-
-/** Share of the sample's interval that falls inside the workout. */
-function overlap(s: Sample, w: Workout): number {
-  const len = s.end - s.start;
-  if (len <= 0) return 1;
-  return Math.max(0, Math.min(s.end, w.end) - Math.max(s.start, w.start)) / len;
 }
 
 function stats(points: Point[]): { count: number; average: number; minimum: number; maximum: number } {

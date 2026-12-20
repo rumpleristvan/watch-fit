@@ -1,5 +1,7 @@
 import './style.css';
-import { readExport } from '../health/read';
+import { readExport, readRoute } from '../health/read';
+import { parseGpx } from '../health/gpx';
+import { buildRows, canConvert, encodeActivity, totals } from '../fit/activity';
 import type { ScanResult, Workout } from '../health/export';
 import { RECORD_TYPES, activityName } from '../health/names';
 import { analyzeWorkout, hasDetail, workoutData, workoutDistance, type MetricSummary, type WorkoutAnalysis } from '../health/workout';
@@ -133,13 +135,35 @@ $('d-load').addEventListener('click', async () => {
 $('d-json').addEventListener('click', () => {
   const w = selected!;
   const data = workoutData(w, scanFor(w));
-  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+  download(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), fileName(w, 'json'));
+});
+
+$('d-fit').addEventListener('click', async () => {
+  const w = selected!, btn = $<HTMLButtonElement>('d-fit');
+  btn.disabled = true;
+  try {
+    const gpx = w.routeFile ? await readRoute(file!, w.routeFile) : null;
+    const scanned = scanFor(w);
+    const rows = buildRows(w, scanned, gpx ? parseGpx(gpx) : []);
+    const bytes = encodeActivity(w, rows, totals(w, scanned, rows));
+    download(new Blob([bytes as BlobPart], { type: 'application/octet-stream' }), fileName(w, 'fit'));
+  } catch (e) {
+    showError(`A FIT nem készült el: ${(e as Error).message}`);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function download(blob: Blob, name: string): void {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `${activityName(w.activity).toLowerCase()}_${isoLocal(w.start)}.json`.replace(/[^\p{L}\d._-]/gu, '_');
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-});
+}
+
+const fileName = (w: Workout, ext: string) =>
+  `${activityName(w.activity)}_${isoLocal(w.start)}.${ext}`.replace(/[^\p{L}\d._-]/gu, '_');
 
 const scanFor = (w: Workout) => extraScans.get(w) ?? scan!;
 
@@ -151,12 +175,15 @@ function renderDetail(): void {
   $('d-title').textContent = `${activityName(w.activity)} · ${dateTime(w.start)}`;
   $('d-load').hidden = ready;
   $('d-json').hidden = !ready;
+  $('d-fit').hidden = !ready || !canConvert(w);
 
   $('d-note').textContent = !ready
     ? `Ez az edzés ${DETAIL_DAYS} napnál régebbi; a mért adatokhoz az oldal még egyszer végigolvassa a fájlt.`
     : !a.sourceMatched && (a.metrics.length || a.steps)
       ? `Az adatok nem az edzést rögzítő eszköztől (${w.source}) származnak.`
-      : '';
+      : ready && canConvert(w) && !w.routeFile
+        ? 'Ehhez az edzéshez nincs útvonal az exportban; a FIT GPS nélkül készül.'
+        : '';
 
   $('d-tiles').innerHTML = tiles(a, ready);
   const table = $<HTMLTableElement>('d-metrics');

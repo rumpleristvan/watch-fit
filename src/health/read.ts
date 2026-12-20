@@ -46,3 +46,11 @@ export function isExportXml(path: string): boolean {
   const name = parts[parts.length - 1].toLowerCase();
   return parts.length <= 2 && name.endsWith('.xml') && !name.includes('cda');
 }
+
+/** The workout's GPX route from the export ZIP (path as in <FileReference>), or null. */
+export async function readRoute(file: Blob, path: string): Promise<string | null> {
+  if (!(await isZip(file))) return null;
+  const entry = (await listZip(file)).find(e => e.name.endsWith(path));
+  if (!entry) return null;
+  return new Response(await entryStream(file, entry)).text();
+}

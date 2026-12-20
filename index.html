@@ -20,7 +20,7 @@
   <div class="wrap">
     <h1>Watch FIT</h1>
     <p>Az Apple Watch több adatot rögzít egy futásról, mint amennyi a Stravára vagy más sportappba eljut: a lépésszámból számolt kadenciát, a lépéshosszt, a talajérintési időt, a függőleges kilengést és a futóteljesítményt. Ezek az iPhone Egészség appjában vannak, és az onnan készített exportból ez az oldal kiolvassa őket.</p>
-    <p class="sub">A fájlt a böngésző helyben dolgozza fel; semmi nem kerül fel sehova. A FIT-fájl készítése a következő lépés.</p>
+    <p class="sub">Futásból, gyaloglásból és túrából FIT-fájl is készül ezekkel az adatokkal, amit a Strava és más sportappok beolvasnak. A fájlt a böngésző helyben dolgozza fel; semmi nem kerül fel sehova.</p>
   </div>
 </header>
 
@@ -59,7 +59,8 @@
       <h2 id="d-title"></h2>
       <div class="actions">
         <button class="btn sec" id="d-load" type="button" hidden>Részletes adatok beolvasása</button>
-        <button class="btn" id="d-json" type="button" hidden>Adatok letöltése (JSON)</button>
+        <button class="btn" id="d-fit" type="button" hidden>FIT letöltése</button>
+        <button class="btn sec" id="d-json" type="button" hidden>Adatok (JSON)</button>
       </div>
     </div>
     <p class="hint" id="d-note"></p>
@@ -83,6 +84,10 @@
     <h2>Mit mutat az oldal?</h2>
     <p>Az összes edzést, a legfrissebbel kezdve. Az utolsó 180 nap edzéseinél a mért adatok azonnal megvannak; régebbi edzésnél a részletekhez az oldal még egyszer végigolvassa a fájlt.</p>
     <p>A <b>kadencia</b> (lépés/perc) nem külön adat az exportban: az óra lépésszámaiból számolja az oldal, ugyanúgy, ahogy a Fitness app. Az átlag az edzés lépésszáma osztva az aktív idővel. Az iPhone is számol lépéseket; az oldal az órán rögzített adatokat használja. Az <b>Apple-átlag</b> oszlop az edzéshez tárolt összesítő, az összevetéshez.</p>
+    <h2>A FIT-fájl</h2>
+    <p>Másodpercenként egy mérési pont: GPS-útvonal és magasság (a ZIP-ből), táv, sebesség, pulzus, kadencia, futóteljesítmény, lépéshossz, talajérintési idő és függőleges kilengés. A szünetek kimaradnak, ahogy az órán is. A kadencia az óra lépésszámából számolt csúszó átlag (10 másodperces ablak); a Strava ezt lépés/percben mutatja.</p>
+    <p>Ha az óra az edzést már szinkronizálta a Stravára, a FIT feltöltése előtt töröld a régit, különben duplán szerepel. Feltöltés: Strava a böngészőben → <b>+</b> → <b>Tevékenység feltöltése</b> → <b>Fájl</b>.</p>
+    <p>Ha az exportot kicsomagolva, az <code>export.xml</code>-ből olvasod be, az útvonal nem kerül a FIT-be; ahhoz a ZIP-et nyisd meg.</p>
     <p>A letölthető JSON csak a kiválasztott edzés adatait tartalmazza, az egész export nem kerül bele.</p>
   </div>
 </section>
