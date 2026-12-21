@@ -8,7 +8,7 @@ const ACTIVITIES: Record<string, string> = {
   TraditionalStrengthTraining: 'Hagyományos erősítés', FunctionalStrengthTraining: 'Funkcionális erősítés',
   HighIntensityIntervalTraining: 'HIIT', CoreTraining: 'Törzsedzés', Cooldown: 'Levezetés',
   MixedCardio: 'Vegyes kardió', CrossTraining: 'Crosstréning', Pilates: 'Pilates', Dance: 'Tánc',
-  SwimBikeRun: 'Triatlon', Transition: 'Átmenet', Other: 'Egyéb',
+  SwimBikeRun: 'Triatlon', PaddleSports: 'Evezős vízisport', Transition: 'Átmenet', Other: 'Egyéb',
 };
 
 export function activityName(hkType: string): string {

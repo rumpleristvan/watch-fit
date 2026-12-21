@@ -5,6 +5,7 @@ import { buildRows, canConvert, encodeActivity, totals } from '../fit/activity';
 import type { ScanResult, Workout } from '../health/export';
 import { RECORD_TYPES, activityName } from '../health/names';
 import { analyzeWorkout, hasDetail, workoutData, workoutDistance, type MetricSummary, type WorkoutAnalysis } from '../health/workout';
+import { summarize, total } from '../health/summary';
 import { chartSpan, lineChart, plotArea, type ChartSize } from './chart';
 
 const DETAIL_DAYS = 180;  // samples of workouts this recent are kept on the first read
@@ -39,6 +40,8 @@ async function open(f: File): Promise<void> {
   extraScans.clear();
   $('list-section').hidden = true;
   $('detail').hidden = true;
+  $('tabs').hidden = true;
+  $('summary').hidden = true;
   try {
     scan = await withProgress(`${f.name} olvasása`, f, progress =>
       readExport(f, { types: RECORD_TYPES, from: Date.now() - DETAIL_DAYS * 86400_000, to: Infinity }, progress));
@@ -50,6 +53,9 @@ async function open(f: File): Promise<void> {
   scan.workouts.sort((a, b) => b.start - a.start);
   fillTypes();
   renderList();
+  $('tabs').hidden = false;
+  showTab('workouts');
+  renderSummary();
 }
 
 async function withProgress<T>(label: string, f: File, run: (p: (read: number, total: number) => void) => Promise<T>): Promise<T> {
@@ -275,6 +281,49 @@ function nearest(points: { t: number; v: number }[], t: number): { t: number; v:
   while (lo < hi) { const mid = (lo + hi) >> 1; if (points[mid].t < t) lo = mid + 1; else hi = mid; }
   const prev = points[lo - 1];
   return prev && t - prev.t < points[lo].t - t ? prev : points[lo];
+}
+
+// ---------- tabs ----------
+
+$('tab-workouts').addEventListener('click', () => showTab('workouts'));
+$('tab-summary').addEventListener('click', () => showTab('summary'));
+
+function showTab(tab: 'workouts' | 'summary'): void {
+  $('tab-workouts').setAttribute('aria-selected', String(tab === 'workouts'));
+  $('tab-summary').setAttribute('aria-selected', String(tab === 'summary'));
+  $('summary').hidden = tab !== 'summary';
+  $('list-section').hidden = tab !== 'workouts';
+  $('detail').hidden = tab !== 'workouts' || !selected;
+}
+
+// ---------- yearly summary ----------
+
+const sFrom = $<HTMLInputElement>('s-from'), sTo = $<HTMLInputElement>('s-to');
+const year = new Date().getFullYear();
+sFrom.value = `${year}-01-01`;
+sTo.value = `${year}-12-31`;
+sFrom.addEventListener('change', renderSummary);
+sTo.addEventListener('change', renderSummary);
+
+/** "2026-12-31" → local midnight, epoch ms */
+const localDay = (value: string) => { const [y, m, d] = value.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+
+function renderSummary(): void {
+  if (!scan || !sFrom.value || !sTo.value) return;
+  const from = localDay(sFrom.value), to = localDay(sTo.value) + 86400_000;  // the last day included
+  const rows = summarize(scan.workouts, from, to);
+  const t = total(rows);
+  const hours = (s: number) => `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`;
+  const dist = (m: number) => (m >= 100_000 ? Math.round(m / 1000).toLocaleString('hu-HU') : (m / 1000).toFixed(m ? 1 : 0).replace('.', ','));
+  $('s-total').innerHTML = [[String(t.count), 'edzés'], [hours(t.durationS), 'óra'], [dist(t.distanceM), 'km']]
+    .map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('');
+  const longest = rows[0]?.durationS || 1;
+  $('s-sports').innerHTML = rows.length ? rows.map(r => `<div class="sport">`
+    + `<h3>${r.name}</h3>`
+    + `<b>${r.count}<small>edzés</small></b><b>${hours(r.durationS)}<small>óra</small></b>`
+    + `<b>${r.distanceM ? dist(r.distanceM) : '–'}<small>km</small></b>`
+    + `<div class="meter"><span style="width:${(r.durationS / longest) * 100}%"></span></div></div>`).join('')
+    : '<p class="hint">Ebben az időszakban nincs edzés.</p>';
 }
 
 // ---------- formatting ----------

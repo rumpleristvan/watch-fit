@@ -40,6 +40,28 @@
   </div>
 </section>
 
+<nav class="band tabs" id="tabs" hidden>
+  <div class="wrap" role="tablist">
+    <button type="button" role="tab" id="tab-workouts" aria-selected="true">Edzések</button>
+    <button type="button" role="tab" id="tab-summary" aria-selected="false">Összesítés</button>
+  </div>
+</nav>
+
+<section class="band summary" id="summary" hidden>
+  <div class="wrap">
+    <div class="head">
+      <h2>Összesítés</h2>
+      <div class="range">
+        <label class="field">Ettől <input type="date" id="s-from"></label>
+        <label class="field">Eddig <input type="date" id="s-to"></label>
+      </div>
+    </div>
+    <div class="tiles" id="s-total"></div>
+    <div class="sports" id="s-sports"></div>
+    <p class="hint">Az Egészség app összes edzése számít, más appok által rögzítettek is. Ezért eltérhet attól, amit egy sportapp mutat, ha oda nem minden edzés jutott el.</p>
+  </div>
+</section>
+
 <section class="band list" id="list-section" hidden>
   <div class="wrap">
     <div class="head">

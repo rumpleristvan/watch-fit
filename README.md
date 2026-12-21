@@ -12,6 +12,7 @@ Apple Watch-edzések az iPhone Egészség appjának exportjából: kadencia, lé
 4. Egy edzést kiválasztva látszik a lépésszámból számolt kadencia (ahogy a Fitness app számolja), a futódinamika és a pulzus: átlag, Apple saját összesítője, minimum, maximum, mintavétel, grafikonok.
 5. **FIT letöltése** (futás, gyaloglás, túra): másodpercenként GPS, magasság, táv, sebesség, pulzus, kadencia, futóteljesítmény, lépéshossz, talajérintési idő és függőleges kilengés; a szünetek kimaradnak. Ha az óra már szinkronizálta az edzést a Stravára, a feltöltés előtt a régit töröld.
 6. **Adatok (JSON)**: csak a kiválasztott edzés adatai, például továbbküldéshez.
+7. **Összesítés** fül: választható időszakra (alapból az idei év, jan. 1.–dec. 31.) sportonként az edzések száma, az összes idő és táv; a medencés és a nyílt vízi úszás külön.
 
 Az utolsó 180 nap edzéseinél a mért adatok az első beolvasással megvannak; régebbi edzésnél a részletekhez az app még egyszer végigolvassa a fájlt.
 
@@ -63,6 +64,7 @@ src/health/series.ts    minták értéke adott másodpercben, kadencia csúszó 
 src/health/units.ts     mértékegységek és Egészség-dátumok
 src/health/names.ts     magyar nevek, a figyelt adattípusok
 src/health/workout.ts   egy edzés elemzése: kadencia, statisztikák, JSON
+src/health/summary.ts   összesítés sportonként egy időszakra
 src/fit/fit.ts          FIT-alapok (a swim-fit-merger repóból másolva)
 src/fit/activity.ts     FIT-tevékenység: másodpercenkénti rekordok, kör, összesítő
 src/ui/                 felület (magyar)

@@ -87,3 +87,20 @@ tbody tr:last-child td{border-bottom:0}
 .about li{margin-bottom:4px}
 code{font-size:.9em}
 footer{color:var(--mute);font-size:13px;padding-bottom:calc(clamp(22px,4vw,44px) + env(safe-area-inset-bottom,0px))!important}
+
+.tabs{padding-top:0;padding-bottom:0}
+.tabs .wrap{display:flex;gap:6px;border-bottom:1px solid var(--line)}
+.tabs button{min-height:44px;padding:0 18px;border:0;background:none;color:var(--mute);font-weight:600;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--orange)}
+.tabs button:focus-visible{outline:3px solid var(--mint);outline-offset:-3px}
+.tabs + .band{padding-top:clamp(18px,3vw,28px)}
+.range{display:flex;gap:10px;flex-wrap:wrap}
+.range input{min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
+.sports{display:grid;gap:10px}
+.sport{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(70px,auto));gap:4px 20px;align-items:baseline}
+.sport h3{margin:0;font-size:17px;font-weight:600}
+.sport .meter{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.sport .meter span{display:block;height:100%;background:var(--mint)}
+.sport b{font-family:"IBM Plex Mono",monospace;font-weight:500;font-size:18px;text-align:right}
+.sport b small{display:block;color:var(--mute);font:400 12px "IBM Plex Sans",sans-serif}
+@media(max-width:520px){.sport{grid-template-columns:repeat(3,minmax(0,1fr))}.sport h3{grid-column:1/-1}.sport b{text-align:left}}
