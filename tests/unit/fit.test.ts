@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { ExportParser } from '../../src/health/export';
 import { RECORD_TYPES } from '../../src/health/names';
 import { parseGpx } from '../../src/health/gpx';
+import { pauses } from '../../src/health/series';
+import { analyzeWorkout } from '../../src/health/workout';
 import { buildRows, canConvert, encodeActivity, totals } from '../../src/fit/activity';
 import { MSG, dataMessages, parseFit, type DataMessage } from '../../src/fit/fit';
 import { RUN_START, RUN_S, syntheticExport } from '../helpers/synth';
@@ -73,5 +75,46 @@ describe('FIT activity', () => {
     const file = parseFit(encodeActivity(paused, pr, totals(paused, scan, pr)));
     const events = dataMessages(file.msgs, MSG.EVENT).map(e => field(e, 1));
     expect(events).toEqual([0, 4, 0, 4]);  // start, stop (pause), start (resume), stop
+  });
+
+  it('does not count steps and distance recorded during a pause', () => {
+    // the watch keeps recording at the same rate while paused for 10 minutes
+    const paused = { ...run, durationS: RUN_S - 600, events: [
+      { type: 'HKWorkoutEventTypePause', date: RUN_START + 600_000, durationS: 0 },
+      { type: 'HKWorkoutEventTypeResume', date: RUN_START + 1200_000, durationS: 0 },
+    ] };
+    const pr = buildRows(paused, scan), t = totals(paused, scan, pr);
+    expect(t.steps).toBeCloseTo(3200);
+    expect(t.avgCadence).toBeCloseTo(160);
+    expect(t.distanceM).toBeCloseTo(3080);
+    expect(t.avgSpeed).toBeCloseTo(3080 / 1200);
+    expect(analyzeWorkout(paused, scan).cadence!.average).toBeCloseTo(160);
+  });
+
+  it('keeps the cadence level at both ends of the workout and next to a pause', () => {
+    const quiet = scanOf(syntheticExport());
+    const steps = quiet.samples.get('HKQuantityTypeIdentifierStepCount')!;
+    quiet.samples.set('HKQuantityTypeIdentifierStepCount',
+      steps.filter(s => s.start < RUN_START + 600_000 || s.start >= RUN_START + 1200_000));
+    const paused = { ...run, durationS: RUN_S - 600, events: [
+      { type: 'HKWorkoutEventTypePause', date: RUN_START + 600_000, durationS: 0 },
+      { type: 'HKWorkoutEventTypeResume', date: RUN_START + 1200_000, durationS: 0 },
+    ] };
+    for (const r of buildRows(paused, quiet)) expect(r.cadence).toBeCloseTo(160);
+    expect(analyzeWorkout(paused, quiet).cadence!.minimum).toBeCloseTo(160);
+  });
+});
+
+describe('pauses', () => {
+  const run = scanOf(syntheticExport()).workouts[0];
+  const spans = (...types: string[]) => pauses({ ...run, events: types.map((type, i) =>
+    ({ type: `HKWorkoutEventType${type}`, date: RUN_START + (i + 1) * 100_000, durationS: 0 })) })
+    .map(p => [(p.from - RUN_START) / 1000, (p.to - RUN_START) / 1000]);
+
+  it('joins overlapping manual and automatic pauses', () => {
+    expect(spans('MotionPaused', 'Pause', 'MotionResumed', 'Resume')).toEqual([[100, 400]]);
+  });
+  it('ignores a pause request', () => {
+    expect(spans('PauseOrResumeRequest')).toEqual([]);
   });
 });

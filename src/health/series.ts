@@ -37,10 +37,41 @@ export class Cumulative {
     const t0 = this.times[i - 1], t1 = this.times[i];
     return this.totals[i - 1] + (this.totals[i] - this.totals[i - 1]) * (t - t0) / (t1 - t0);
   }
+}
 
-  /** Rate per minute over a window centred on t. */
+/** An interval quantity counted only while the workout was running: whatever was
+ *  recorded before the start, after the end or during a pause is left out. */
+export class ActiveCumulative {
+  private raw: Cumulative;
+  private spans: { from: number; to: number }[];
+
+  constructor(samples: Sample[], private w: Workout) {
+    this.raw = new Cumulative(samples);
+    this.spans = pauses(w);
+  }
+
+  get isEmpty(): boolean { return this.raw.isEmpty; }
+
+  /** Total from the start of the workout up to time t (ms). */
+  at(t: number): number { return this.overActive(t, x => this.raw.at(x)); }
+
+  /** Rate per minute over a window centred on t. Only the running part of the window counts,
+   *  so the rate does not drop next to a pause or at either end of the workout. */
   perMinute(t: number, windowMs: number): number {
-    return (this.at(t + windowMs / 2) - this.at(t - windowMs / 2)) / (windowMs / 60000);
+    const a = t - windowMs / 2, b = t + windowMs / 2;
+    const activeMs = this.overActive(b, x => x) - this.overActive(a, x => x);
+    return activeMs > 0 ? (this.at(b) - this.at(a)) / (activeMs / 60000) : 0;
+  }
+
+  /** Growth of f from the start of the workout to t, without its growth during pauses. */
+  private overActive(t: number, f: (t: number) => number): number {
+    const end = Math.min(Math.max(t, this.w.start), this.w.end);
+    let sum = f(end) - f(this.w.start);
+    for (const p of this.spans) {
+      const from = Math.max(p.from, this.w.start), to = Math.min(p.to, end);
+      if (to > from) sum -= f(to) - f(from);
+    }
+    return sum;
   }
 }
 
@@ -86,9 +117,18 @@ function upperBound(a: number[], t: number): number {
 export function pauses(w: Workout): { from: number; to: number }[] {
   const spans: { from: number; to: number }[] = [];
   let since: number | null = null;
+  let manual = false, motion = false;  // the two kinds can overlap
   for (const e of [...w.events].sort((a, b) => a.date - b.date)) {
-    if (/Pause|MotionPaused/.test(e.type) && since === null) since = e.date;
-    else if (/Resume|MotionResumed/.test(e.type) && since !== null) { spans.push({ from: since, to: e.date }); since = null; }
+    // Exact names: HKWorkoutEventTypePauseOrResumeRequest is only a request, not a pause.
+    switch (e.type.replace('HKWorkoutEventType', '')) {
+      case 'Pause': manual = true; break;
+      case 'Resume': manual = false; break;
+      case 'MotionPaused': motion = true; break;
+      case 'MotionResumed': motion = false; break;
+      default: continue;
+    }
+    if (manual || motion) since ??= e.date;
+    else if (since !== null) { spans.push({ from: since, to: e.date }); since = null; }
   }
   if (since !== null) spans.push({ from: since, to: w.end });
   return spans;

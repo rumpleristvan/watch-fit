@@ -6,6 +6,7 @@ import type { ScanResult, Workout } from '../health/export';
 import { RECORD_TYPES, activityName } from '../health/names';
 import { analyzeWorkout, hasDetail, workoutData, workoutDistance, type MetricSummary, type WorkoutAnalysis } from '../health/workout';
 import { summarize, total } from '../health/summary';
+import { duration } from './format';
 import { chartSpan, lineChart, plotArea, type ChartSize } from './chart';
 
 const DETAIL_DAYS = 180;  // samples of workouts this recent are kept on the first read
@@ -150,9 +151,12 @@ $('d-fit').addEventListener('click', async () => {
   try {
     const gpx = w.routeFile ? await readRoute(file!, w.routeFile) : null;
     const scanned = scanFor(w);
-    const rows = buildRows(w, scanned, gpx ? parseGpx(gpx) : []);
+    const route = gpx ? parseGpx(gpx) : [];
+    const rows = buildRows(w, scanned, route);
     const bytes = encodeActivity(w, rows, totals(w, scanned, rows));
     download(new Blob([bytes as BlobPart], { type: 'application/octet-stream' }), fileName(w, 'fit'));
+    if (w.routeFile && !route.length && selected === w)
+      $('d-note').textContent = 'A FIT GPS nélkül készült el: az útvonal csak a teljes export.zip-ben van benne. Ha kell a térkép, azt nyisd meg.';
   } catch (e) {
     showError(`A FIT nem készült el: ${(e as Error).message}`);
   } finally {
@@ -335,12 +339,6 @@ function dateTime(ms: number): string {
 function isoLocal(ms: number): string {
   const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60_000);
   return d.toISOString().slice(0, 16).replace('T', '_').replace(':', '');
-}
-
-function duration(s: number): string {
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = Math.round(s % 60);
-  const mm = String(m).padStart(h ? 2 : 1, '0'), ss = String(sec).padStart(2, '0');
-  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
 const pace = (secPerKm: number) => duration(secPerKm);
