@@ -5,7 +5,7 @@
 import type { ScanResult, Workout } from '../health/export';
 import { positionAt, type TrackPoint } from '../health/gpx';
 import { ENERGY } from '../health/names';
-import { CADENCE_WINDOW_MS, Cumulative, Instant, activeSeconds, pauses } from '../health/series';
+import { ActiveCumulative, CADENCE_WINDOW_MS, Instant, activeSeconds, pauses } from '../health/series';
 import { FIT_EPOCH, MSG, buildFile, concat, u16le } from './fit';
 
 const Q = 'HKQuantityTypeIdentifier';
@@ -25,7 +25,7 @@ export interface Row {
   lat?: number;
   lon?: number;
   altitude?: number;      // m
-  distance?: number;      // m from the start
+  distance?: number;      // m from the start, pauses excluded
   speed?: number;         // m/s
   heartRate?: number;     // bpm
   cadence?: number;       // steps per minute
@@ -45,22 +45,21 @@ function samplesFor(w: Workout, scan: ScanResult, type: string) {
 
 export function buildRows(w: Workout, scan: ScanResult, route: TrackPoint[] = []): Row[] {
   const samples = (type: string) => samplesFor(w, scan, type);
-  const steps = new Cumulative(samples('StepCount'));
-  const distance = new Cumulative(samples('DistanceWalkingRunning'));
+  const steps = new ActiveCumulative(samples('StepCount'), w);
+  const distance = new ActiveCumulative(samples('DistanceWalkingRunning'), w);
   const hr = new Instant(samples('HeartRate'), 30_000);
   const speed = new Instant(samples('RunningSpeed'), 15_000);
   const power = new Instant(samples('RunningPower'), 15_000);
   const stepLength = new Instant(samples('RunningStrideLength'), 20_000);
   const contact = new Instant(samples('RunningGroundContactTime'), 20_000);
   const osc = new Instant(samples('RunningVerticalOscillation'), 20_000);
-  const startDistance = distance.at(w.start);
 
   return activeSeconds(w).map(t => {
     const pos = positionAt(route, t);
     return {
       time: t,
       lat: pos?.lat, lon: pos?.lon, altitude: pos?.ele,
-      distance: distance.isEmpty ? undefined : distance.at(t) - startDistance,
+      distance: distance.isEmpty ? undefined : distance.at(t),
       speed: speed.at(t) ?? (distance.isEmpty ? undefined : distance.perMinute(t, 10_000) / 60),
       heartRate: hr.at(t),
       cadence: steps.isEmpty ? undefined : steps.perMinute(t, CADENCE_WINDOW_MS),
@@ -142,8 +141,8 @@ export function totals(w: Workout, scan: ScanResult, rows: Row[]): Totals {
   const max = (k: keyof Row) => Math.max(...rows.map(r => r[k] ?? -Infinity));
   const finite = (v: number) => (Number.isFinite(v) ? v : undefined);
   const distanceM = rows.at(-1)?.distance;
-  const stepCount = new Cumulative(samplesFor(w, scan, 'StepCount'));
-  const steps = stepCount.isEmpty ? undefined : stepCount.at(w.end) - stepCount.at(w.start);
+  const stepCount = new ActiveCumulative(samplesFor(w, scan, 'StepCount'), w);
+  const steps = stepCount.isEmpty ? undefined : stepCount.at(w.end);
   return {
     timerS: Math.min(w.durationS, (w.end - w.start) / 1000),
     distanceM,

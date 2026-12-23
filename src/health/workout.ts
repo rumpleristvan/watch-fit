@@ -3,7 +3,7 @@
 
 import type { Sample, ScanResult, Workout } from './export';
 import { DISTANCE_TYPES, METRICS, STEPS } from './names';
-import { CADENCE_WINDOW_MS, Cumulative, activeSeconds } from './series';
+import { ActiveCumulative, CADENCE_WINDOW_MS, activeSeconds } from './series';
 
 export interface Point { t: number; v: number }  // seconds since workout start, display value
 
@@ -13,7 +13,7 @@ export interface MetricSummary {
   unit: string;
   digits: number;
   count: number;
-  average: number;      // mean of samples
+  average: number;      // mean of samples (pace: from the mean speed)
   minimum: number;
   maximum: number;
   appleAverage?: number; // from <WorkoutStatistics>
@@ -54,6 +54,8 @@ export function analyzeWorkout(w: Workout, scan: ScanResult): WorkoutAnalysis {
     metrics.push({
       key: def.type, label: def.label, unit: def.unit, digits: def.digits,
       ...stats(points), points, intervalS: typicalInterval(list),
+      // Averaged before converting: the mean of paces would overweight the slow parts.
+      average: def.toDisplay(list.reduce((sum, s) => sum + s.value, 0) / list.length),
       appleAverage: apple === undefined ? undefined : def.toDisplay(apple),
     });
   }
@@ -61,8 +63,8 @@ export function analyzeWorkout(w: Workout, scan: ScanResult): WorkoutAnalysis {
   const steps = ownSource(all(STEPS));
   const a: WorkoutAnalysis = { workout: w, hasDetail: hasDetail(w, scan), sourceMatched: anyOwn, metrics };
   if (steps.length) {
-    const count = new Cumulative(steps);
-    a.steps = count.at(w.end) - count.at(w.start);
+    const count = new ActiveCumulative(steps, w);
+    a.steps = count.at(w.end);
     const points = activeSeconds(w).filter((_, i) => i % 5 === 0)
       .map(t => ({ t: (t - w.start) / 1000, v: count.perMinute(t, CADENCE_WINDOW_MS) }));
     if (points.length) {
@@ -79,11 +81,10 @@ export function analyzeWorkout(w: Workout, scan: ScanResult): WorkoutAnalysis {
 
 /** Total distance from the workout's own summary, in metres. */
 export function workoutDistance(w: Workout): number | undefined {
-  for (const type of DISTANCE_TYPES) {
-    const sum = w.stats[type]?.sum;
-    if (sum !== undefined) return sum;
-  }
-  return undefined;
+  const sums = DISTANCE_TYPES.map(type => w.stats[type]?.sum).filter(sum => sum !== undefined);
+  // A multisport workout has one distance per sport; the others have a single one that counts.
+  if (w.activity === 'HKWorkoutActivityTypeSwimBikeRun' && sums.length) return sums.reduce((a, b) => a + b, 0);
+  return sums[0];
 }
 
 const mid = (s: Sample) => (s.start + s.end) / 2;

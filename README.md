@@ -67,7 +67,7 @@ src/health/workout.ts   egy edzés elemzése: kadencia, statisztikák, JSON
 src/health/summary.ts   összesítés sportonként egy időszakra
 src/fit/fit.ts          FIT-alapok (a swim-fit-merger repóból másolva)
 src/fit/activity.ts     FIT-tevékenység: másodpercenkénti rekordok, kör, összesítő
-src/ui/                 felület (magyar)
+src/ui/                 felület (magyar); format.ts: idő kiírása
 public/                 manifest, service worker, ikonok (scripts/make_icons.py)
 tests/                  tesztek, szintetikus exporttal (tests/helpers/synth.ts)
 ```

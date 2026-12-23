@@ -72,6 +72,13 @@ describe('workout analysis', () => {
     expect(run.distanceM).toBeCloseTo(4620);
   });
 
+  it('averages pace from the speed, not from the paces', () => {
+    let n = 0;  // a minute at 10 km/h, a minute at 5 km/h, repeated: 7.5 km/h on average
+    const xml = syntheticExport().replace(/(RunningSpeed".*?value=")9.25/g, (_, p) => p + (Math.floor(n++ / 6) % 2 ? 5 : 10));
+    const s = parseInChunks(xml, 4096);
+    expect(analyzeWorkout(s.workouts[0], s).metrics.find(m => m.label === 'Tempó')!.average).toBeCloseTo(8);
+  });
+
   it('knows when the samples were not read', () => {
     const recent = parseInChunks(syntheticExport(), 4096, { types: RECORD_TYPES, from: RUN_START + 3600_000, to: Infinity });
     expect(hasDetail(recent.workouts[0], recent)).toBe(false);
